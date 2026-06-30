@@ -6,9 +6,13 @@ const TaskSearch = () => {
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
 
+
   useEffect(() => {
+    const controller = new AbortController();
     setLoading(true);
-    fetch(`/search?query=${encodeURIComponent(searchQuery)}`)
+    fetch(`/search?query=${encodeURIComponent(searchQuery)}`, {
+      signal: controller.signal
+    })
       .then(response => {
         if (!response.ok) {
           throw new Error('Network response was not ok');
@@ -20,10 +24,14 @@ const TaskSearch = () => {
         setLoading(false);
       })
       .catch(error => {
-        setError(error.message);
-        setLoading(false);
+        if (error.name !== 'AbortError') {
+          setError(error.message);
+          setLoading(false);
+        }
       });
-  }, [searchQuery]); // Depend on searchQuery
+    return () => controller.abort();
+  }, [searchQuery]);
+
 
   if (loading) {
     return <div>Loading...</div>;
